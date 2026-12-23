@@ -1,0 +1,402 @@
+/* расписание уроков. официальный деловой стиль, без ии-мусора:
+   без градиентов, свечений, стекла, теней на карточках, второго акцента. */
+
+/* телефоны не используются для редактирования расписания.
+   на узком экране показываем ровно одно: значек монитора и надпись по центру.
+   всё остальное, включая страницу входа, скрыто.
+
+   ДВА условия обязательны, иначе гейт ломает печать:
+   - только screen: лист A4 в портретной ориентации это 794px по ширине, что
+     меньше 799, и без screen гейт срабатывал прямо в момент печати. человек
+     нажимал «печать» и вместо листа видел «вход только с компьютера»
+   - не на странице листа (html.print-page): её показываем всегда, она сама
+     уже подстраивается под ширину окна */
+@media screen and (max-width: 799px) {
+  html:not(.print-page), html:not(.print-page) body { background: #fff !important; min-height: 100%; }
+  html:not(.print-page) body > * { display: none !important; }
+  html:not(.print-page) body::before {
+    /* иконка монитора монохромной линией, нарисована градиентом без картинок */
+    content: '';
+    display: block;
+    position: fixed;
+    left: 50%;
+    top: calc(50% - 46px);
+    width: 64px;
+    height: 64px;
+    margin-left: -32px;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 64px 64px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='3' width='20' height='14' rx='2'/%3E%3Cpath d='M8 21h8'/%3E%3Cpath d='M12 17v4'/%3E%3C/svg%3E");
+    z-index: 99999;
+  }
+  html:not(.print-page) body::after {
+    content: 'вход только с компьютера';
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: calc(50% + 30px);
+    color: #111;
+    font: 16px/1.4 'pt sans', sans-serif;
+    letter-spacing: 0;
+    text-align: center;
+    padding: 0 24px;
+    box-sizing: border-box;
+    z-index: 99999;
+  }
+}
+
+/* ------------------------------------------------------------ шрифты */
+@font-face {
+  font-family: 'pt sans'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('fonts/pt-sans-400-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'pt sans'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('fonts/pt-sans-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: 'pt sans'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('fonts/pt-sans-700-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'pt sans'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('fonts/pt-sans-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: 'pt serif'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('fonts/pt-serif-400-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'pt serif'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('fonts/pt-serif-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: 'pt serif'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('fonts/pt-serif-700-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'pt serif'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('fonts/pt-serif-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+
+/* ------------------------------------------------------------ токены */
+/* полностью белая тема: фон, карточки и поля — белые. разделяют блоки только
+   рамки, а не цвет подложки. серый оттенок остаётся лишь в шапке таблицы
+   и липкой колонке времени, иначе сетка расписания не читается. */
+:root {
+  --bg: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-2: #F6F7F9;
+  --surface-3: #EDEFF2;
+  --text: #0F141A;
+  --text-2: #545E6B;
+  /* линия сетки читается как на бланке, но не превращается в шум */
+  --line: #BFC7D1;
+  --line-soft: #E4E8ED;
+  --line-input: #7D8794;
+  --accent: #1257C4;
+  --accent-hover: #0E47A3;
+  --accent-active: #0B3880;
+  --accent-soft: #E4EDFB;
+  --on-accent: #FFFFFF;
+  --focus: #1257C4;
+  --danger: #B3261E;
+  --warn: #8A5A00;
+  --ok: #1E6B3A;
+  --warn-soft: #FFF3DC;
+  --warn-line: #B8791B;
+  --cancel-soft: #F0F2F5;
+  --extra-soft: #E4EDFB;
+
+  /* сетка расписания. в светлой теме лист белый, ячейка белая, шапка серая:
+     те же токены, что и в тёмной, иначе правила расписания пришлось бы
+     писать дважды и они разъезжались бы */
+  --sheet-desk: #F6F7F9;
+  --sheet-cell: #FFFFFF;
+  --sheet-head: #F1F3F6;
+  /* тост в светлой теме тёмный, как и был раньше */
+  --toast-bg: #0F141A;
+  --toast-fg: #FFFFFF;
+
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
+  --r-input: 4px;
+  --r-card: 6px;
+
+  --font: 'pt sans', 'segoe ui', roboto, 'noto sans', 'helvetica neue', arial, sans-serif;
+  --font-doc: 'pt serif', georgia, 'times new roman', serif;
+
+  --head-h: 56px;
+  --sub-h: 44px;
+  /* высота строки расписания. одна на все уроки дня, чтобы сетка была ровной */
+  --row-h: 20mm;
+  /* иконки lucide. толщина одна на ВСЕ иконки: у lucide дефолт 2, а в шапке
+     стояло 1.75, и иконки шапки и меню отличались по весу линии */
+  --icon: 20px;
+  --icon-stroke: 1.75;
+  /* ширина колонки класса. clamp не даёт ни схлопнуть колонку при 25 классах,
+     ни растянуть её пустотой при одном */
+  --col-w: 22mm;
+}
+
+[data-theme='dark'] {
+  /* Нейтральный графит, БЕЗ синего подкраса.
+     Замер показывал, что все ступени фона были оттенка 210-215 при
+     насыщенности 0.27-0.37: это холодный синий, а не тёплый графит, и
+     рядом с синим же акцентом тема выглядела пёстрой и несвязной.
+     Здесь оттенок один и тот же для всех ступеней (нейтральный серый,
+     насыщенность ноль), различает их только светлота, и она растёт
+     равномерными шагами, чтобы глаз различал слои без напряжения.
+     Оттенок фона 0 = чистый серый. Акцент — единственный цвет в теме. */
+
+  /* Четыре ступени фона с равным шагом по светлоте:
+     страница → шапка → полоса → шапка полосы */
+  --bg: #16181A;          /* страница */
+  --surface: #1E2124;     /* шапка, панели, меню */
+  --surface-2: #272B2F;   /* наведение, выбранный день */
+  --surface-3: #31363B;   /* активное состояние */
+
+  --text: #ECEEF0;        /* основной текст */
+  --text-2: #A8AEB4;     /* приглушённый: время, кабинет */
+
+  /* Рамки полосы и листа. Замер показал контраст 2.24 против фона — на
+     тёмном полосы терялись. Подняты до ~3, граница листа до 3.4: полосы
+     должны читаться отдельными таблицами, иначе это просто сетка. */
+  --line: #454C54;
+  --line-soft: #24282C;
+  --line-input: #5A616A;
+
+  /* Акцент — единственный цвет в теме. Приглушённый синий: на графите
+     он не спорит с фоном, но остаётся узнаваемым как действие. */
+  --accent: #6E9FD4;
+  --accent-hover: #85B2E0;
+  --accent-active: #5486BC;
+  --accent-soft: #1B2530;   /* та же акцентная подложка, но сильно приглушённая */
+  --on-accent: #0F1215;
+  --focus: #8FB8E6;
+
+  --danger: #D98C86;
+  --warn: #C9A05A;
+  --ok: #6FB894;
+  --warn-soft: #262117;
+  --warn-line: #C9A05A;
+  --cancel-soft: #212428;
+  --extra-soft: #1B2530;
+
+  /* Подложка вокруг листа ВСЕГДА темнее листа: иначе бумага a4
+     теряется и выглядит дырой в экране. */
+  --sheet-desk: #0E1011;
+  /* Сетка расписания: ячейка темнее шапки, чтобы шапка и колонка
+     времени читались отдельными полосами. */
+  --sheet-cell: #1A1D20;
+  --sheet-head: #24282C;
+  /* Тост в тёмной теме тёмный: раньше он брал --text и выходил
+     светлым пятном на тёмном экране. */
+  --toast-bg: #2A2E33;
+  --toast-fg: #ECEEF0;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+body { min-height: 100dvh; }
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+:focus:not(:focus-visible) { outline: none; }
+
+::selection { background: var(--accent-soft); color: var(--text); }
+
+h1, h2, h3 { font-family: var(--font-doc); margin: 0; font-weight: 700; }
+
+/* --------------------------------------------------------- кнопки-иконки */
+/* живут здесь, а не в app.css: страница входа подключает только base.css,
+   и без этих правил иконка переключателя темы остаётся в размере lucide
+   по умолчанию и вылезает за рамку. */
+.iconbtn {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-input);
+  color: var(--text-2);
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+}
+.iconbtn:hover { background: var(--surface-2); color: var(--text); }
+.iconbtn:active { background: var(--surface-3); }
+.iconbtn[disabled] { opacity: .35; cursor: default; }
+.iconbtn[disabled]:hover { background: transparent; }
+.iconbtn.on { color: var(--accent); background: var(--accent-soft); }
+
+.iconbtn i, .iconbtn svg {
+  display: block;
+  width: var(--icon);
+  height: var(--icon);
+  min-width: var(--icon);
+  min-height: var(--icon);
+  flex: 0 0 var(--icon);
+  stroke-width: var(--icon-stroke);
+}
+
+/* полоса входа всего 32px, поэтому кнопка темы в ней компактная:
+   в размере по умолчанию иконка упирается в края */
+.login-top .iconbtn {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  --icon: 16px;
+}
+.login-top .iconbtn:hover { background: transparent; }
+
+/* --------------------------------------------------------- вход */
+.login-wrap {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.login-top {
+  flex: 0 0 32px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--sp-4);
+  font-size: 12px;
+  color: var(--text-2);
+}
+.login-body {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-5) var(--sp-4);
+}
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: var(--sp-6);
+}
+.login-card h1 {
+  font-size: 22px;
+  line-height: 1.3;
+  margin-bottom: var(--sp-2);
+}
+.login-sub {
+  font-size: 14px;
+  color: var(--text-2);
+  margin: 0 0 var(--sp-5);
+}
+.field { margin-bottom: var(--sp-4); }
+.field label {
+  display: block;
+  font-size: 14px;
+  margin-bottom: var(--sp-2);
+}
+.field input {
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--sp-3);
+  font-family: var(--font);
+  font-size: 16px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-input);
+  border-radius: var(--r-input);
+}
+.field input:focus { border-color: var(--accent); }
+.field.err input { border: 2px solid var(--danger); }
+.field-err {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--danger);
+  margin-top: 6px;
+}
+.field.err .field-err { display: flex; }
+.field-err i, .field-err svg { width: 16px; height: 16px; flex: 0 0 16px; }
+
+.login-alert {
+  display: none;
+  align-items: center;
+  gap: var(--sp-2);
+  background: #FBEBE9;
+  color: var(--danger);
+  border-radius: var(--r-input);
+  padding: var(--sp-3);
+  font-size: 14px;
+  margin-bottom: var(--sp-4);
+}
+[data-theme='dark'] .login-alert { background: #2E1A19; }
+.login-alert.on { display: flex; }
+.login-alert i, .login-alert svg { width: 18px; height: 18px; flex: 0 0 18px; }
+
+.btn {
+  height: 44px;
+  padding: 0 var(--sp-4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-input);
+  border-radius: var(--r-input);
+  cursor: pointer;
+}
+.btn:hover { background: var(--surface-2); }
+.btn:active { background: var(--surface-3); }
+.btn-primary {
+  width: 100%;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-primary:active { background: var(--accent-active); border-color: var(--accent-active); }
+.btn[disabled] { opacity: .6; cursor: default; }
+.btn i, .btn svg { width: 18px; height: 18px; flex: 0 0 18px; }
+
+.login-foot {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-2);
+  padding: var(--sp-5) var(--sp-4) var(--sp-6);
+}
+.login-foot a { color: var(--accent); text-decoration: none; }
+.login-foot a:hover { text-decoration: underline; }

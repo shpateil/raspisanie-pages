@@ -1,0 +1,130 @@
+/* печать: A4 альбомная, расписание выбранного дня на один лист.
+   подключается ПОСЛЕ основных стилей, иначе токены тёмной темы перебьют. */
+
+@media print {
+  /* 1. размер и поля. поля делаем внутри листа, потому что chrome игнорирует
+        @page size, если в диалоге печати выбраны свои. */
+  @page {
+    size: A4 landscape;
+    margin: 0;
+  }
+
+  /* 2. тёмная тема не должна просочиться: перебиваем токены, а не элементы */
+  :root,
+  html[data-theme='dark'],
+  [data-theme='dark'] {
+    color-scheme: light !important;
+    --bg: #ffffff !important;
+    --surface: #ffffff !important;
+    --surface-2: #f0f0f0 !important;
+    --surface-3: #f0f0f0 !important;
+    --text: #000000 !important;
+    --text-2: #333333 !important;
+    --line: #000000 !important;
+    --line-input: #000000 !important;
+    --accent: #000000 !important;
+    --accent-soft: #ffffff !important;
+    --warn-soft: #ffffff !important;
+    --warn-line: #000000 !important;
+    --cancel-soft: #ffffff !important;
+    --extra-soft: #ffffff !important;
+    /* токены листа тоже в белый: иначе на печати остались бы серые полосы */
+    --sheet-desk: #ffffff !important;
+    --sheet-cell: #ffffff !important;
+    --sheet-head: #ffffff !important;
+  }
+  * { forced-color-adjust: none; }
+
+  /* 3. интерфейс вне листа не печатаем */
+  .noprint { display: none !important; }
+  /* Размер листа 297x210мм шире почти любой бумаги с полями, поэтому при
+     печати нельзя ни фиксировать ширину, ни обрезать: браузер сжимает
+     документ под доступную область бумаги. Раньше здесь стояло
+     width: 297mm и height: 900px на body, и лист обрезался по краям,
+     а по высоте уезжал за нижнее поле. Теперь размеры не задаём, а
+     лист центрируем и масштабируем через transform под реальную бумагу. */
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #fff !important;
+    color: #000 !important;
+    width: auto !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  /* скролл-контейнеры печатаются как обрезка, а не постранично */
+  .grid-wrap, .side, .modal, .scrim, .toast, .days, .menu {
+    display: none !important;
+    overflow: visible !important;
+  }
+  .print-body {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    width: auto !important;
+    height: auto !important;
+  }
+}
+
+/* 5. Стили самого листа НЕ повторяются: они лежат в paper.css и применяются
+   всегда — на экране страницы печати, на бумаге и при съёмке картинки. Один
+   источник вместо трёх копий: раньше лист был описан три раза (@media print,
+   @media screen, shot.css), и копии разошлись — картинка и печать
+   отличались от экрана кеглями и скруглениями.
+   ВНИМАНИЕ: скобка, закрывающая @media print, стоит выше. Без неё
+   @media screen и body.embed оказываются вложены в @media print, условие
+   «print and screen» всегда ложно, и панель печати не скрывается. */
+
+/* На экране лист показываем как белый a4 на сером фоне, чтобы видеть границы.
+   Стили САМОГО ЛИСТА (.sheet, .psched) здесь намеренно не повторяются: они
+   лежат в paper.css и применяются всегда. Раньше экранные правила задавали
+   листу 297x210мм и кегль 12px, а при печати и при съёмке было 277x196мм и
+   7.6pt — из-за этого картинка и печать отличались от того, что на экране.
+   Теперь источник один, и совпадение гарантировано. */
+@media screen {
+  .print-head {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    padding: var(--sp-3) var(--sp-4);
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    flex-wrap: wrap;
+  }
+  /* лист показываем в натуральную величину, по центру серого поля */
+  .print-body {
+    padding: var(--sp-4);
+    background: var(--surface-2);
+    overflow: auto;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .btn { height: 40px; font-size: 14px; display: inline-flex; align-items: center; gap: 8px;
+         padding: 0 16px; border-radius: 4px; border: 1px solid var(--line-input);
+         background: var(--surface); color: var(--text); font-family: var(--font); cursor: pointer; }
+  .btn i, .btn svg { width: 18px; height: 18px; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  [data-theme='dark'] .sheet { background: #fff; color: #000; }
+}
+
+/* режим съёмки картинки: тот же лист, но без панели и без прокрутки.
+   Размеры листа те же, что и на экране печати, — paper.css общий. */
+body.embed .print-head { display: none; }
+body.embed .print-body {
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  background: #fff;
+  display: block;
+}
+body.embed .sheet {
+  margin: 0;
+  transform-origin: top left;
+}

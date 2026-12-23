@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, noarchive, nosnippet">
+<title>расписание учебных занятий</title>
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="static/base.css?v=90">
+<link rel="stylesheet" href="static/app.css?v=90">
+<link rel="stylesheet" href="static/settings.css?v=90">
+<script src="shim.js?v=1"></script>
+<script src="static/theme.js?v=90"></script>
+</head>
+<body>
+<div class="app">
+
+  <header class="head">
+    <span class="head-school" id="school">расписание учебных занятий</span>
+    <span class="head-year" id="year"></span>
+    <span class="head-spacer"></span>
+
+    <button class="iconbtn" id="b-undo" type="button" title="отменить" aria-label="отменить" disabled>
+      <i data-lucide="undo-2"></i>
+    </button>
+    <button class="iconbtn" id="b-redo" type="button" title="вернуть" aria-label="вернуть" disabled>
+      <i data-lucide="redo-2"></i>
+    </button>
+    <button class="iconbtn" id="b-refresh" type="button" title="загрузить с сервера" aria-label="обновить с сервера">
+      <i data-lucide="refresh-cw"></i>
+    </button>
+    <button class="iconbtn" id="b-save" type="button" title="сохранить" aria-label="сохранить" disabled>
+      <i data-lucide="save"></i>
+    </button>
+    <button class="iconbtn" id="b-export" type="button" title="печать и выгрузка" aria-label="печать и выгрузка">
+      <i data-lucide="download"></i>
+    </button>
+    <button class="iconbtn" id="b-menu" type="button" title="меню" aria-label="меню" aria-haspopup="true">
+      <i data-lucide="settings"></i>
+    </button>
+    <button class="iconbtn" id="b-logout" type="button" title="выйти" aria-label="выйти">
+      <i data-lucide="log-out"></i>
+    </button>
+  </header>
+
+  <nav class="days" id="days" aria-label="дни недели"></nav>
+
+  <div class="grid-wrap" id="grid-wrap">
+    <div class="grid-empty" id="empty" hidden>
+      <h2>справочники ещё не заполнены</h2>
+      <p>расписание строится из классов, предметов и кабинетов. заполните их один раз,
+         и сетка станет доступна для заполнения.</p>
+      <ol>
+        <li>откройте меню справа в шапке и выберите «справочники»</li>
+        <li>добавьте классы, предметы и кабинеты</li>
+        <li>вернитесь сюда и нажмите на пустую клетку, чтобы поставить урок</li>
+      </ol>
+      <div style="margin-top:24px">
+        <button class="btn btn-primary" id="empty-go" type="button">
+          <i data-lucide="book-open"></i>заполнить справочники
+        </button>
+      </div>
+    </div>
+    <!-- контейнер блоков расписания. именно div, а не table: внутрь table
+         вставлять другие table браузер не допускает и выбрасывает разметку -->
+    <div id="sched" hidden></div>
+  </div>
+</div>
+
+<!-- заглушка для узких экранов: работа только с пк, лист 297мм не влезает -->
+<div class="narrow" id="narrow" hidden>
+  <p>доступно только с пк</p>
+</div>
+
+<!-- панель редактирования ячейки -->
+<aside class="side" id="side" aria-label="редактирование урока">
+  <div class="side-head">
+    <h2 id="side-title">урок</h2>
+    <button class="iconbtn" id="side-close" type="button" title="закрыть" aria-label="закрыть">
+      <i data-lucide="x"></i>
+    </button>
+  </div>
+  <div class="side-body" id="side-body"></div>
+  <div class="side-foot">
+    <button class="btn btn-del" id="side-del" type="button" title="удалить урок" aria-label="удалить урок">
+      <i data-lucide="trash-2"></i>удалить
+    </button>
+    <button class="btn btn-primary" id="side-apply" type="button">сохранить урок</button>
+  </div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<!-- меню -->
+<div class="menu" id="menu" role="menu">
+  <div class="menu-info" id="menu-state">сохранено</div>
+  <button type="button" data-act="dicts"><i data-lucide="book-open"></i>справочники и сетка звонков</button>
+  <button type="button" data-act="autogen"><i data-lucide="wand-2"></i>автосоставление и учебный план</button>
+  <button type="button" data-act="versions"><i data-lucide="notebook-pen"></i>версии и откат</button>
+  <button type="button" data-act="school"><i data-lucide="school"></i>школа и учебный год</button>
+  <div class="menu-sep"></div>
+  <button type="button" data-act="import"><i data-lucide="file-up"></i>загрузить файл расписания</button>
+  <button type="button" data-act="exportjson"><i data-lucide="file-down"></i>выгрузить резервную копию</button>
+  <div class="menu-sep"></div>
+  <button type="button" data-act="theme"><i data-lucide="sun-moon"></i>сменить тему</button>
+  <button type="button" data-act="logout"><i data-lucide="log-out"></i>выйти</button>
+</div>
+
+<!-- модальные окна -->
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="modal-box" id="modal-box">
+    <div class="modal-head">
+      <h2 id="modal-title">диалог</h2>
+      <button class="iconbtn" id="modal-close" type="button" title="закрыть" aria-label="закрыть">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot" id="modal-foot"></div>
+  </div>
+</div>
+
+<div class="menu cellmenu" id="cellmenu" role="menu"></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file-input" accept="application/json,.json" hidden>
+
+<!-- Подпись в углу: ведёт на основной сайт владельца. На визитке заказчика
+     это единственное место, где видно, кто автор работы. -->
+<footer class="credits">
+  <a class="credits-link" href="https://shpateil.fun" target="_blank" rel="noopener noreferrer">
+    shpateil.fun
+  </a>
+</footer>
+
+<script src="static/vendor/lucide.min.js?v=90"></script>
+<script src="static/vendor/html-to-image.js?v=90"></script>
+<script src="static/sheet-common.js?v=90"></script>
+<script src="static/store.js?v=90"></script>
+<script src="static/autogen.js?v=90"></script>
+<script src="static/app.js?v=90"></script>
+<script src="static/app2.js?v=90"></script>
+</body>
+</html>

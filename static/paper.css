@@ -1,0 +1,188 @@
+/* максимум семь уроков в каждой полосе. восьмая строка в школе не используется
+   и не должна возвращаться в сетку или занимать место на листе.
+
+   paper.css это ОДИН источник стилей листа.
+   применяется всегда, поэтому экран страницы печати, бумага и снимок
+   используют одни и те же правила. раньше копии расходились.
+
+   размер листа 277x196мм. это доступная область A4 альбомной печати
+   при полях по умолчанию. */
+
+/* ------------------------------------------------------------------ лист */
+.sheet {
+  box-sizing: border-box;
+  width: 277mm;
+  height: 196mm;
+  overflow: hidden;
+  margin: 0 auto;
+  /* поля: верх столько же, сколько бока, низ добирает остаток */
+  padding: 8mm 8mm 4mm;
+  background: #fff;
+  color: #000;
+  font-family: var(--font);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Между полосами — зазор 1мм. Он должен совпадать с GAP в print.js:
+   если css и расчёт разойдутся, полосы будут наезжать друг на друга или
+   на подвал. */
+.psched + .psched { margin-top: 1mm; }
+
+/* Высота строк расписания. height на tr браузер трактует как минимум, и
+   строка всё равно растёт по содержимому: именно поэтому расчётная высота
+   не работала и нижняя полоса уезжала за лист. Поэтому высоту задаём
+   ячейкам и режем переполнение внутри. */
+.psched tbody tr { height: calc(var(--block-h, 178mm) / var(--rows, 7)); }
+.psched tbody td {
+  height: calc(var(--block-h, 178mm) / var(--rows, 7));
+  max-height: calc(var(--block-h, 178mm) / var(--rows, 7));
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- таблица */
+.psched {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 8.2pt;
+  line-height: 1.1;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  /* 1.6pt это ровно 2px при 96dpi — та же рамка полосы, что на экране */
+  border: 1.6pt solid #000;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.psched col.col-day { width: 51.4mm; }
+
+.psched th, .psched td {
+  border-right: 0.6pt solid #000;
+  border-bottom: 0.6pt solid #000;
+  padding: 0.35mm 1mm;
+  vertical-align: middle;
+  overflow-wrap: break-word;
+  word-break: normal;
+  color: #000;
+  /* Базовый кегль ВСЕХ ячеек, включая пустые: у .p-free своего размера
+     не было, он наследовал экранные 14.7px, строка не сжималась, таблица
+     упиралась в своё содержимое и полосы вылезали за низ листа.
+     9.5pt — читаемый размер: в строке 20pt, а текст с кабинетом
+     занимает 18. */
+  font-size: 9.5pt;
+  line-height: 1.05;
+}
+
+/* внешняя линия уже нарисована рамкой таблицы, иначе углы в две толщины */
+.psched tr > :last-child { border-right: none; }
+.psched tbody tr:last-child > * { border-bottom: none; }
+.psched thead tr > * { border-top: none; }
+.psched tbody tr > *:first-child { border-left: none; }
+
+.psched thead { display: table-header-group; break-inside: avoid; }
+.psched tfoot { display: table-footer-group; }
+.psched tbody { display: table-row-group; }
+.psched tr { break-inside: avoid; page-break-inside: avoid; }
+
+.psched thead th {
+  background: #ececec;
+  font-size: calc(var(--fit, 1) * 8.4pt);
+  font-weight: 700;
+  text-align: center;
+  height: 6mm;
+  padding: 0;
+  line-height: 1;
+}
+.psched thead th.p-shift { font-size: 8.2pt; }
+
+.psched .p-shift {
+  background: #f2f2f2;
+  text-align: center;
+  vertical-align: middle;
+  /* Высота не задаётся: ячейка с rowspan тянется на все уроки полосы,
+     и заданная высота растягивала бы всю таблицу. */
+  height: auto;
+  padding: 0.4mm 0.5mm;
+}
+/* Подпись полосы: две вертикальные колонки рядом — «ПОНЕДЕЛЬНИК» и
+   «28.09». Одной длинной строкой читалось неуклюже, и дата терялась.
+   Расстояние между колонками 2.5мм и кегль 8pt: при 9pt и зазоре 1.5мм
+   буквы в соседних колонках почти слипались, и подпись читалась как
+   один сплошной монолит, а не как дата. Сейчас между колонками
+   2.5мм — это 3.5 кегля, буквы расходятся и видны раздельно.
+   Ширина 100% на .shift-name обязательна: без неё вертикальный текст
+   схлопывается до размера буквы и видны только первые две буквы. */
+.shift-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5mm;
+  width: 100%;
+  min-height: 0;
+  margin: 0 auto;
+}
+.shift-part {
+  display: block;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 8pt;
+  font-weight: 700;
+  white-space: nowrap;
+  letter-spacing: .04em;
+}
+/* Колонка времени: начало и конец в две строки. Это самая высокая ячейка
+   в строке, и она задаёт минимальную высоту всей строки: таблица не
+   сжимается ниже своего содержимого, поэтому строка не могла стать
+   меньше 8мм, и три полосы не влезали в лист. Плотный интерлиньяж
+   опускает минимум до нужных ~6мм.
+   Начертание 700: время читают с расстояния, на плохом принтере тонкое
+   пропадает. */
+.psched .p-time {
+  background: #f2f2f2;
+  text-align: center;
+  /* две строки времени задают минимум высоты строки: при 9pt и интерлиньяже
+     1.05 это 6.8мм, и восемь строк упирались в лист. 8.2pt даёт 6.2мм.
+     начертание 700 оставлено: время читают издалека и на плохом принтере */
+  font-size: calc(var(--fit, 1) * 8.2pt);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  line-height: 1.02;
+  padding: 0.1mm 0.5mm;
+}
+.psched .p-num {
+  background: #f2f2f2;
+  text-align: center;
+  font-size: calc(var(--fit, 1) * 8.2pt);
+  font-weight: 700;
+  padding: 0.1mm 0.4mm;
+}
+/* кегли подобраны расчётом: при трёх полосах на листе 196мм на строку
+   остаётся 6.6мм, а 9.5pt плюс кабинет 7.5pt требуют 7.1мм, из-за чего
+   нижняя полоса вылезала за лист на 14мм. 8.8 и 6.8 дают 6.28мм и
+   оставляют запас под доводку */
+.psched .p-subject {
+  text-align: center; font-size: calc(var(--fit, 1) * 8.8pt); line-height: 1.05; }
+/* Кабинет в печати. Раньше #333 — на плохом принтере и в ч/б копии серый
+   пропадал. Печатается чёрным и жирным: кабинет это часть расписания,
+   а не второстепенная подпись. Предмет остаётся обычным, иерархия
+   «предмет → кабинет» сохраняется. */
+.psched .p-room { font-size: calc(var(--fit, 1) * 6.8pt); line-height: 1.05; font-weight: 700; color: #000; }
+.psched .p-free { color: #666; }
+
+/* ------------------------------------------------------- подвал с днём */
+/* Жирный и чёрный: подпись печатают, и на плохом принтере тонкий серый
+   шрифт пропадает. Рядом в подвале ничего нет, жирность не спорит. */
+.sheet-foot {
+  height: 7mm;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  font-size: 7.5pt;
+  font-weight: 700;
+  color: #000;
+}
+.sheet-foot .sig { text-align: right; }
